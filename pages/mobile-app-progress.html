@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LA Grease — App Móvil v2 (con Progreso)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#0B2545;--navy2:#0D2E5A;
+  --blue:#1256C0;--mid:#2474E8;--sky:#60A8FF;
+  --ice:#E8F2FF;--teal:#077A6C;--teal-l:#D4F0EB;
+  --green:#0D7A3A;--grn-l:#D4F0E0;
+  --amber:#C47800;--amb-l:#FFF3D4;
+  --red:#C42828;--red-l:#FDEAEA;
+  --g9:#111827;--g8:#1F2937;--g7:#374151;
+  --g5:#6B7280;--g3:#D1D5DB;--g2:#E5E7EB;--g1:#F3F4F6;
+  --white:#FFFFFF;
+}
+html{font-size:14px;}
+body{font-family:'IBM Plex Sans',sans-serif;background:#0D1B2E;
+  background-image:radial-gradient(ellipse 100% 60% at 0 0%,rgba(18,86,192,.25) 0%,transparent 60%),
+  radial-gradient(ellipse 70% 50% at 100% 100%,rgba(7,122,108,.18) 0%,transparent 60%);
+  min-height:100vh;padding:40px 20px 80px;color:var(--g9);}
+
+/* header */
+.ph{text-align:center;margin-bottom:40px;}
+.ph-co{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:8px;}
+.ph-ti{font-size:clamp(20px,4vw,30px);font-weight:700;color:#fff;letter-spacing:-.02em;margin-bottom:6px;}
+.ph-su{font-size:12px;color:rgba(255,255,255,.35);}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:40px;}
+.tab{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:8px;
+  padding:7px 14px;font-family:'IBM Plex Sans',sans-serif;font-size:12px;font-weight:500;
+  color:rgba(255,255,255,.6);cursor:pointer;transition:all .2s;white-space:nowrap;}
+.tab:hover{background:rgba(255,255,255,.13);color:#fff;}
+.tab.active{background:var(--blue);border-color:var(--mid);color:#fff;box-shadow:0 4px 16px rgba(18,86,192,.4);}
+
+/* phone */
+.stage{display:flex;justify-content:center;}
+.shell{width:375px;height:812px;background:#101828;border-radius:52px;padding:14px;
+  box-shadow:0 0 0 1px #2A3550,0 30px 80px rgba(0,0,0,.7),inset 0 0 0 1px #1E2D48;
+  position:relative;flex-shrink:0;}
+.shell::before{content:'';position:absolute;top:130px;right:-3px;width:3px;height:60px;background:#2A3550;border-radius:0 2px 2px 0;}
+.shell::after{content:'';position:absolute;top:120px;left:-3px;width:3px;height:40px;background:#2A3550;border-radius:2px 0 0 2px;box-shadow:0 55px 0 #2A3550;}
+.screen{width:100%;height:100%;background:var(--white);border-radius:40px;overflow:hidden;display:flex;flex-direction:column;}
+.sbar{height:44px;background:var(--navy);display:flex;align-items:center;justify-content:space-between;padding:12px 24px 0;flex-shrink:0;}
+.sbar-t{font-size:15px;font-weight:600;color:#fff;font-family:'IBM Plex Mono',monospace;}
+.sbar-i{display:flex;gap:6px;align-items:center;font-size:12px;color:#fff;}
+
+/* screens */
+.pg{display:none;flex-direction:column;flex:1;overflow:hidden;}
+.pg.active{display:flex;}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.scroll::-webkit-scrollbar{display:none;}
+
+/* bottom nav */
+.bnav{height:72px;background:#fff;border-top:1px solid var(--g2);display:flex;align-items:center;
+  justify-content:space-around;padding:0 4px 10px;flex-shrink:0;}
+.ni{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 12px;border-radius:12px;cursor:pointer;}
+.ni.active .nii{color:var(--blue);} .ni.active .nil{color:var(--blue);font-weight:600;}
+.nii{font-size:20px;color:var(--g5);} .nil{font-size:10px;font-weight:500;color:var(--g5);}
+
+/* shared */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge::before{content:'';width:6px;height:6px;border-radius:50%;}
+.b-sched{background:var(--ice);color:var(--blue);}           .b-sched::before{background:var(--blue);}
+.b-route{background:var(--amb-l);color:var(--amber);}         .b-route::before{background:var(--amber);}
+.b-proc {background:#FFF0E0;color:#C47000;}                   .b-proc::before{background:#C47000;}
+.b-done {background:var(--grn-l);color:var(--green);}         .b-done::before{background:var(--green);}
+.b-pend {background:var(--amb-l);color:var(--amber);}         .b-pend::before{background:var(--amber);}
+.b-paid {background:var(--grn-l);color:var(--green);}         .b-paid::before{background:var(--green);}
+.b-over {background:var(--red-l);color:var(--red);}           .b-over::before{background:var(--red);}
+
+.ah{background:var(--navy);padding:16px 20px 18px;flex-shrink:0;}
+.ah h2{font-size:20px;font-weight:700;color:#fff;letter-spacing:-.01em;}
+.ah .sub{font-size:12px;color:rgba(255,255,255,.45);}
+.ah-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.av{width:34px;height:34px;background:var(--blue);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;}
+.ib{width:34px;height:34px;background:rgba(255,255,255,.1);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;}
+
+.slbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--g5);margin-bottom:10px;}
+.card{background:#fff;border:1px solid var(--g2);border-radius:16px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,.05);}
+.card+.card{margin-top:10px;}
+
+/* ── PROGRESS TRACKER COMPONENT ─────────────────────── */
+.progress-tracker{
+  padding:14px 18px;
+  background:var(--navy2);
+  border-bottom:1px solid rgba(255,255,255,.06);
+  flex-shrink:0;
+}
+.pt-label{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:10px;}
+.pt-steps{display:flex;align-items:center;justify-content:space-between;position:relative;}
+.pt-steps::before{
+  content:'';position:absolute;top:12px;left:12px;right:12px;height:2px;
+  background:rgba(255,255,255,.12);z-index:0;
+}
+.pt-line{
+  position:absolute;top:12px;left:12px;height:2px;
+  background:var(--sky);z-index:1;
+  transition:width .6s cubic-bezier(.22,1,.36,1);
+}
+.pt-step{
+  display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2;
+  position:relative;flex:1;
+}
+.pts-dot{
+  width:24px;height:24px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;
+  transition:all .3s;
+}
+.pts-done{background:var(--sky);color:var(--navy);}
+.pts-active{background:var(--mid);color:#fff;box-shadow:0 0 0 4px rgba(96,168,255,.25);}
+.pts-pending{background:rgba(255,255,255,.1);color:rgba(255,255,255,.35);}
+.pts-lbl{font-size:9px;font-weight:600;color:rgba(255,255,255,.5);text-align:center;letter-spacing:.03em;line-height:1.3;max-width:44px;}
+.pts-done+.pts-lbl,.pts-active+.pts-lbl{color:rgba(255,255,255,.85);}
+
+/* percent bar */
+.pct-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;}
+.pct-bar{flex:1;height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-right:10px;}
+.pct-fill{height:100%;border-radius:3px;background:var(--sky);transition:width .6s;}
+.pct-num{font-size:13px;font-weight:700;color:var(--sky);font-family:'IBM Plex Mono',monospace;white-space:nowrap;}
+
+/* ── OPERATOR STATS BAR ──────────────────────────────── */
+.stats-bar{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+  padding:0 16px 12px;
+  background:var(--navy);
+  flex-shrink:0;
+}
+.sb-c{background:rgba(255,255,255,.07);border-radius:10px;padding:10px;text-align:center;}
+.sb-n{font-size:20px;font-weight:700;color:#fff;line-height:1;}
+.sb-l{font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;}
+.sb-n.blu{color:var(--sky);} .sb-n.amb{color:#FFB84D;} .sb-n.grn{color:#4AE89A;}
+
+/* ── ORDER CARD ──────────────────────────────────────── */
+.oc{background:#fff;border-radius:16px;margin-bottom:10px;overflow:hidden;
+  box-shadow:0 2px 8px rgba(0,0,0,.05);border:1px solid var(--g2);cursor:pointer;
+  transition:transform .15s,box-shadow .15s;}
+.oc:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,.09);}
+.oc-top{padding:14px 14px 10px;border-bottom:1px solid var(--g1);}
+.oc-rest{font-size:16px;font-weight:700;color:var(--navy);margin-bottom:4px;}
+.oc-meta{font-size:11.5px;color:var(--g5);display:flex;gap:10px;flex-wrap:wrap;}
+
+/* inline mini progress inside order card */
+.oc-progress{padding:10px 14px;background:var(--g1);border-bottom:1px solid var(--g2);}
+.ocp-track{display:flex;gap:3px;align-items:center;margin-bottom:6px;}
+.ocp-seg{flex:1;height:4px;border-radius:2px;background:var(--g3);}
+.ocp-seg.done{background:var(--blue);}
+.ocp-seg.active{background:var(--mid);animation:pulse-seg 1.5s infinite;}
+.ocp-seg.pending{background:var(--g3);}
+@keyframes pulse-seg{0%,100%{opacity:1;}50%{opacity:.4;}}
+.ocp-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--g5);font-weight:600;}
+.ocp-labels span.done{color:var(--blue);} .ocp-labels span.now{color:var(--mid);font-weight:700;}
+
+.oc-foot{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;}
+.sbtn{background:var(--blue);color:#fff;border:none;border-radius:10px;padding:8px 14px;
+  font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;
+  font-family:'IBM Plex Sans',sans-serif;}
+.sbtn.teal{background:var(--teal);}
+.pbtn{width:34px;height:34px;background:var(--g1);border:1px solid var(--g2);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;}
+
+/* detail */
+.dh{background:var(--navy);padding:14px 20px 20px;flex-shrink:0;}
+.back{display:flex;align-items:center;gap:8px;margin-bottom:12px;cursor:pointer;}
+.back-i{font-size:18px;color:rgba(255,255,255,.7);}
+.back-l{font-size:13px;color:rgba(255,255,255,.6);}
+.dr{font-size:20px;font-weight:700;color:#fff;margin-bottom:6px;}
+.dm{font-size:12px;color:rgba(255,255,255,.5);display:flex;gap:14px;flex-wrap:wrap;}
+
+.textarea-f{background:var(--g1);border:1.5px solid var(--g2);border-radius:12px;
+  padding:13px 16px;font-size:14px;font-family:'IBM Plex Sans',sans-serif;
+  color:var(--g9);width:100%;height:80px;resize:none;outline:none;}
+.qty-r{display:flex;align-items:center;gap:10px;}
+.qty-i{background:var(--g1);border:1.5px solid var(--g2);border-radius:12px;padding:13px 16px;
+  font-size:20px;font-weight:700;font-family:'IBM Plex Mono',monospace;color:var(--navy);
+  width:100px;text-align:center;outline:none;}
+.qty-u{font-size:14px;color:var(--g5);font-weight:500;}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.pbox{background:var(--g1);border:2px dashed var(--g3);border-radius:14px;height:90px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;}
+.pbox:hover{border-color:var(--blue);background:var(--ice);}
+.pfill{background:linear-gradient(135deg,#1A3A6A,#2A5090);border-radius:14px;height:90px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  position:relative;}
+.pfill::before{content:'✓';position:absolute;top:8px;right:8px;width:20px;height:20px;
+  background:var(--teal);border-radius:50%;font-size:11px;color:#fff;
+  display:flex;align-items:center;justify-content:center;}
+.btn-p{background:var(--blue);color:#fff;border:none;border-radius:14px;padding:16px 20px;
+  font-family:'IBM Plex Sans',sans-serif;font-size:15px;font-weight:600;width:100%;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 4px 16px rgba(18,86,192,.3);}
+.btn-t{background:var(--teal);color:#fff;border:none;border-radius:14px;padding:16px 20px;
+  font-family:'IBM Plex Sans',sans-serif;font-size:15px;font-weight:600;width:100%;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 4px 16px rgba(7,122,108,.3);}
+
+/* inline steps in detail */
+.steps-detail{padding:4px 0;display:flex;flex-direction:column;gap:0;}
+.sd-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--g1);}
+.sd-row:last-child{border-bottom:none;}
+.sd-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;flex-shrink:0;}
+.sd-done{background:var(--grn-l);color:var(--green);}
+.sd-active{background:var(--ice);color:var(--blue);border:2px solid var(--blue);}
+.sd-pend{background:var(--g1);color:var(--g3);border:2px solid var(--g2);}
+.sd-title{font-size:13px;font-weight:600;color:var(--navy);}
+.sd-sub{font-size:11px;color:var(--g5);}
+.sd-time{margin-left:auto;font-size:11px;color:var(--g5);white-space:nowrap;font-family:'IBM Plex Mono',monospace;}
+
+/* client screens */
+.nsc{background:linear-gradient(135deg,var(--blue),var(--mid));border-radius:18px;padding:18px;
+  margin-bottom:10px;color:#fff;box-shadow:0 6px 20px rgba(18,86,192,.35);}
+.nsc-lbl{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;opacity:.65;margin-bottom:6px;}
+.nsc-date{font-size:22px;font-weight:700;margin-bottom:4px;}
+.nsc-rest{font-size:14px;opacity:.75;}
+.nsc-b{display:inline-flex;margin-top:10px;background:rgba(255,255,255,.15);border-radius:20px;
+  padding:4px 12px;font-size:12px;font-weight:600;align-items:center;gap:5px;}
+
+/* live tracker on client */
+.live-track{background:#fff;border:1px solid var(--g2);border-radius:14px;padding:14px;margin-bottom:10px;}
+.lt-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.lt-title{font-size:14px;font-weight:700;color:var(--navy);}
+.lt-live{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--green);background:var(--grn-l);padding:3px 9px;border-radius:20px;}
+.lt-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse-lt 1.5s infinite;}
+@keyframes pulse-lt{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* billing */
+.bsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.bsc{background:#fff;border-radius:14px;padding:12px;text-align:center;border:1px solid var(--g2);}
+.bsc-n{font-size:18px;font-weight:700;margin-bottom:3px;}
+.bsc-l{font-size:10px;color:var(--g5);font-weight:500;}
+.inv{background:#fff;border-radius:14px;padding:14px;margin-bottom:8px;border:1px solid var(--g2);}
+.inv-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.inv-num{font-size:13px;font-weight:700;color:var(--navy);}
+.inv-rest{font-size:11.5px;color:var(--g5);margin-top:2px;}
+.inv-amt{font-size:17px;font-weight:700;color:var(--navy);text-align:right;}
+.inv-date{font-size:11px;color:var(--g5);text-align:right;}
+.inv-foot{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--g1);}
+.dl-btn{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--blue);
+  cursor:pointer;background:var(--ice);border-radius:8px;padding:5px 10px;}
+
+/* login */
+.login-bg{background:linear-gradient(160deg,#0B2545,#0E3360 45%,#0D2440 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;}
+.lc{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  backdrop-filter:blur(12px);border-radius:24px;padding:24px 20px;width:100%;
+  display:flex;flex-direction:column;gap:14px;}
+.li{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.15);border-radius:12px;
+  padding:14px 16px;font-size:15px;font-family:'IBM Plex Sans',sans-serif;color:#fff;width:100%;outline:none;}
+.li::placeholder{color:rgba(255,255,255,.35);}
+.ll{font-size:12px;font-weight:600;color:rgba(255,255,255,.6);margin-bottom:6px;display:block;}
+.lfg{display:flex;flex-direction:column;gap:0;}
+.btnp{background:var(--blue);color:#fff;border:none;border-radius:14px;padding:16px;
+  font-family:'IBM Plex Sans',sans-serif;font-size:15px;font-weight:600;width:100%;cursor:pointer;
+  box-shadow:0 4px 16px rgba(18,86,192,.4);}
+.l-logo{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:40px;}
+.l-icon{width:72px;height:72px;background:linear-gradient(135deg,var(--blue),var(--mid));
+  border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:34px;
+  box-shadow:0 8px 32px rgba(18,86,192,.5);margin-bottom:4px;}
+.l-name{font-size:22px;font-weight:700;color:#fff;text-align:center;letter-spacing:-.02em;}
+.l-name span{display:block;font-size:11px;font-weight:400;color:rgba(255,255,255,.4);
+  letter-spacing:.1em;text-transform:uppercase;margin-top:4px;}
+
+/* role */
+.rc{background:#fff;border:2px solid var(--g2);border-radius:20px;padding:22px 20px;
+  margin-bottom:12px;display:flex;align-items:center;gap:16px;cursor:pointer;
+  transition:all .2s;box-shadow:0 2px 10px rgba(0,0,0,.04);}
+.rc:hover{border-color:var(--blue);}
+.rc.sel{border-color:var(--blue);background:var(--ice);}
+.rib{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;
+  justify-content:center;font-size:26px;flex-shrink:0;}
+.ri-blue{background:var(--ice);} .ri-teal{background:var(--teal-l);} .ri-amber{background:var(--amb-l);}
+.rc-ti{font-size:17px;font-weight:700;color:var(--navy);margin-bottom:3px;}
+.rc-de{font-size:12px;color:var(--g5);line-height:1.5;}
+.rck{width:24px;height:24px;border-radius:50%;border:2px solid var(--g3);margin-left:auto;
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;
+  color:#fff;transition:all .2s;}
+.rc.sel .rck{background:var(--blue);border-color:var(--blue);}
+
+/* footer */
+.pf{text-align:center;margin-top:40px;font-size:12px;color:rgba(255,255,255,.2);letter-spacing:.06em;text-transform:uppercase;}
+.pf strong{color:rgba(255,255,255,.4);}
+</style>
+</head>
+<body>
+
+<div class="ph">
+  <div class="ph-co">LA Grease Solutions Inc. · Los Ángeles, CA</div>
+  <div class="ph-ti">App Móvil v2 — Con Progreso Visible</div>
+  <div class="ph-su">Selecciona una pantalla</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="show('s1',this)">1 · Login</button>
+  <button class="tab" onclick="show('s2',this)">2 · Selección Rol</button>
+  <button class="tab" onclick="show('s3',this)">3 · Dashboard Op.</button>
+  <button class="tab" onclick="show('s4',this)">4 · Detalle + Progreso</button>
+  <button class="tab" onclick="show('s5',this)">5 · Dashboard Cliente</button>
+  <button class="tab" onclick="show('s6',this)">6 · Facturas</button>
+  <button class="tab" onclick="show('s7',this)">7 · Documentos</button>
+</div>
+
+<div class="stage">
+<div class="shell">
+<div class="screen">
+  <div class="sbar">
+    <div class="sbar-t">9:41</div>
+    <div class="sbar-i"><span>▲▲▲</span><span>WiFi</span><span>🔋</span></div>
+  </div>
+
+  <!-- ══ 1: LOGIN ══════════════════════════════════════ -->
+  <div id="s1" class="pg active">
+    <div class="scroll login-bg">
+      <div class="l-logo">
+        <div class="l-icon">🛢️</div>
+        <div class="l-name">LA Grease Solutions<span>Inc. · Los Ángeles, CA</span></div>
+      </div>
+      <div class="lc">
+        <div class="lfg"><label class="ll">Correo electrónico</label><input class="li" type="email" placeholder="usuario@lagrease.com"></div>
+        <div class="lfg"><label class="ll">Contraseña</label><input class="li" type="password" placeholder="••••••••"></div>
+        <button class="btnp" onclick="show('s2',document.querySelectorAll('.tab')[1])">Iniciar Sesión →</button>
+      </div>
+      <div style="text-align:right;font-size:12px;color:var(--sky);margin-top:14px;cursor:pointer;">¿Olvidaste tu contraseña?</div>
+    </div>
+  </div>
+
+  <!-- ══ 2: ROLE ════════════════════════════════════════ -->
+  <div id="s2" class="pg">
+    <div class="scroll" style="background:var(--g1);padding:28px 16px;">
+      <div style="text-align:center;margin-bottom:28px;">
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--g5);margin-bottom:8px;">Bienvenido</div>
+        <div style="font-size:22px;font-weight:700;color:var(--navy);margin-bottom:6px;">¿Cómo ingresas hoy?</div>
+        <div style="font-size:13px;color:var(--g5);">Selecciona tu tipo de acceso</div>
+      </div>
+      <div class="rc" onclick="selRole(this);setTimeout(()=>show('s5',document.querySelectorAll('.tab')[4]),300)">
+        <div class="rib ri-amber">🍽️</div>
+        <div><div class="rc-ti">Cliente</div><div class="rc-de">Consulta servicios, docs y facturas</div></div>
+        <div class="rck"></div>
+      </div>
+      <div class="rc sel" onclick="selRole(this);setTimeout(()=>show('s3',document.querySelectorAll('.tab')[2]),300)">
+        <div class="rib ri-teal">🔧</div>
+        <div><div class="rc-ti">Operador</div><div class="rc-de">Gestiona órdenes y registra trabajo</div></div>
+        <div class="rck">✓</div>
+      </div>
+      <div class="rc" onclick="selRole(this)">
+        <div class="rib ri-blue">🏢</div>
+        <div><div class="rc-ti">Administración</div><div class="rc-de">Control total de operación</div></div>
+        <div class="rck"></div>
+      </div>
+      <button class="btn-p" style="margin-top:8px;" onclick="show('s3',document.querySelectorAll('.tab')[2])">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- ══ 3: OP DASHBOARD ═══════════════════════════════ -->
+  <div id="s3" class="pg">
+    <div class="ah">
+      <div class="ah-row">
+        <div><div style="font-size:13px;color:rgba(255,255,255,.5);">Mar, 25 Feb 2026</div><div style="font-size:17px;font-weight:700;color:#fff;margin-top:1px;">Miguel Hernández</div></div>
+        <div class="av">MH</div>
+      </div>
+    </div>
+    <div class="stats-bar">
+      <div class="sb-c"><div class="sb-n blu">4</div><div class="sb-l">Total hoy</div></div>
+      <div class="sb-c"><div class="sb-n amb">2</div><div class="sb-l">Pendientes</div></div>
+      <div class="sb-c"><div class="sb-n grn">2</div><div class="sb-l">Completados</div></div>
+    </div>
+    <div class="scroll" style="background:var(--g1);padding:12px 10px 8px;">
+      <div style="padding:0 4px 8px;display:flex;justify-content:space-between;align-items:center;">
+        <div class="slbl">Órdenes asignadas</div>
+        <div style="font-size:12px;color:var(--blue);font-weight:600;">Ver todas</div>
+      </div>
+
+      <!-- order 1 — EN PROCESO con barra de progreso inline -->
+      <div class="oc" onclick="show('s4',document.querySelectorAll('.tab')[3])">
+        <div class="oc-top">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+            <div class="oc-rest">El Tepeyac Café</div>
+            <span class="badge b-proc">En proceso</span>
+          </div>
+          <div class="oc-meta"><span>📍 812 N Evergreen Ave</span><span>🕐 08:00 AM</span></div>
+        </div>
+        <!-- INLINE PROGRESS -->
+        <div class="oc-progress">
+          <div class="ocp-track">
+            <div class="ocp-seg done"></div>
+            <div class="ocp-seg done"></div>
+            <div class="ocp-seg done"></div>
+            <div class="ocp-seg active"></div>
+            <div class="ocp-seg pending"></div>
+          </div>
+          <div class="ocp-labels">
+            <span class="done">Asignado</span>
+            <span class="done">Llegó</span>
+            <span class="done">Fotos</span>
+            <span class="now">Servicio</span>
+            <span>Cierre</span>
+          </div>
+        </div>
+        <div class="oc-foot">
+          <button class="sbtn">📷 Subir fotos</button>
+          <button class="sbtn teal">✅ Completar</button>
+        </div>
+      </div>
+
+      <!-- order 2 — EN CAMINO -->
+      <div class="oc">
+        <div class="oc-top">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+            <div class="oc-rest">Mariscos Los Primos</div>
+            <span class="badge b-route">En camino</span>
+          </div>
+          <div class="oc-meta"><span>📍 2340 Cesar Chavez</span><span>🕐 11:30 AM</span></div>
+        </div>
+        <div class="oc-progress">
+          <div class="ocp-track">
+            <div class="ocp-seg done"></div>
+            <div class="ocp-seg active"></div>
+            <div class="ocp-seg pending"></div>
+            <div class="ocp-seg pending"></div>
+            <div class="ocp-seg pending"></div>
+          </div>
+          <div class="ocp-labels">
+            <span class="done">Asignado</span>
+            <span class="now">En camino</span>
+            <span>Llegó</span>
+            <span>Servicio</span>
+            <span>Cierre</span>
+          </div>
+        </div>
+        <div class="oc-foot">
+          <button class="sbtn">📍 Llegué</button>
+          <div class="pbtn">📷</div>
+        </div>
+      </div>
+
+      <!-- order 3 — PROGRAMADO -->
+      <div class="oc">
+        <div class="oc-top">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+            <div class="oc-rest">Tommy's Burgers</div>
+            <span class="badge b-sched">Programado</span>
+          </div>
+          <div class="oc-meta"><span>📍 2575 Beverly Blvd</span><span>🕐 02:00 PM</span></div>
+        </div>
+        <div class="oc-progress">
+          <div class="ocp-track">
+            <div class="ocp-seg active"></div>
+            <div class="ocp-seg pending"></div>
+            <div class="ocp-seg pending"></div>
+            <div class="ocp-seg pending"></div>
+            <div class="ocp-seg pending"></div>
+          </div>
+          <div class="ocp-labels">
+            <span class="now">Asignado</span>
+            <span>En camino</span>
+            <span>Llegó</span>
+            <span>Servicio</span>
+            <span>Cierre</span>
+          </div>
+        </div>
+        <div class="oc-foot">
+          <button class="sbtn">🚚 En camino</button>
+          <div class="pbtn">📷</div>
+        </div>
+      </div>
+
+      <!-- order 4 — COMPLETADO -->
+      <div class="oc" style="opacity:.75;">
+        <div class="oc-top">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+            <div class="oc-rest">Korean BBQ Palace</div>
+            <span class="badge b-done">Completado</span>
+          </div>
+          <div class="oc-meta"><span>📍 3450 W 6th St</span><span>🕐 06:30 AM ✓</span></div>
+        </div>
+        <div class="oc-progress" style="background:var(--grn-l);">
+          <div class="ocp-track">
+            <div class="ocp-seg done"></div>
+            <div class="ocp-seg done"></div>
+            <div class="ocp-seg done"></div>
+            <div class="ocp-seg done"></div>
+            <div class="ocp-seg done"></div>
+          </div>
+          <div class="ocp-labels" style="color:var(--green);">
+            <span>✓</span><span>✓</span><span>✓</span><span>✓</span><span>✓ Cerrado</span>
+          </div>
+        </div>
+        <div class="oc-foot">
+          <div style="font-size:12px;color:var(--g5);">Docs generados</div>
+          <div style="font-size:18px;">📄</div>
+        </div>
+      </div>
+    </div>
+    <div class="bnav">
+      <div class="ni active"><div class="nii">📋</div><div class="nil">Órdenes</div></div>
+      <div class="ni"><div class="nii">📷</div><div class="nil">Fotos</div></div>
+      <div class="ni"><div class="nii">📄</div><div class="nil">Docs</div></div>
+      <div class="ni"><div class="nii">👤</div><div class="nil">Perfil</div></div>
+    </div>
+  </div>
+
+  <!-- ══ 4: ORDER DETAIL + FULL PROGRESS ═══════════════ -->
+  <div id="s4" class="pg">
+    <div class="dh">
+      <div class="back" onclick="show('s3',document.querySelectorAll('.tab')[2])">
+        <span class="back-i">←</span><span class="back-l">Mis Órdenes</span>
+      </div>
+      <div class="dr">El Tepeyac Café</div>
+      <div class="dm"><span>📍 812 N Evergreen Ave</span><span>🗓 25 Feb · 08:00 AM</span></div>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+        <span class="badge b-proc">En proceso</span>
+        <span style="font-size:11px;color:rgba(255,255,255,.35);">ORD-0061</span>
+      </div>
+    </div>
+
+    <!-- FULL PROGRESS TRACKER -->
+    <div class="progress-tracker">
+      <div class="pt-label">Progreso del servicio</div>
+      <div class="pt-steps">
+        <div class="pt-line" style="width:62%;"></div>
+        <div class="pt-step">
+          <div class="pts-dot pts-done">✓</div>
+          <div class="pts-lbl">Asig&shy;nado</div>
+        </div>
+        <div class="pt-step">
+          <div class="pts-dot pts-done">✓</div>
+          <div class="pts-lbl">Llegó</div>
+        </div>
+        <div class="pt-step">
+          <div class="pts-dot pts-done">✓</div>
+          <div class="pts-lbl">Fotos ini&shy;ciales</div>
+        </div>
+        <div class="pt-step">
+          <div class="pts-dot pts-active">4</div>
+          <div class="pts-lbl">Servicio</div>
+        </div>
+        <div class="pt-step">
+          <div class="pts-dot pts-pending">5</div>
+          <div class="pts-lbl">Cierre</div>
+        </div>
+      </div>
+      <div class="pct-row">
+        <div class="pct-bar"><div class="pct-fill" style="width:70%;"></div></div>
+        <div class="pct-num">70% completado</div>
+      </div>
+    </div>
+
+    <div class="scroll" style="background:var(--g1);padding:12px 14px;">
+
+      <!-- Step-by-step inside detail -->
+      <div style="margin-bottom:14px;">
+        <div class="slbl">Historial de etapas</div>
+        <div class="card" style="padding:0;">
+          <div class="steps-detail">
+            <div class="sd-row"><div class="sd-dot sd-done">✓</div><div><div class="sd-title">Orden asignada</div><div class="sd-sub">Dispatcher · Miguel H.</div></div><div class="sd-time">07:45 AM</div></div>
+            <div class="sd-row"><div class="sd-dot sd-done">✓</div><div><div class="sd-title">En camino</div><div class="sd-sub">Salida desde base</div></div><div class="sd-time">07:55 AM</div></div>
+            <div class="sd-row"><div class="sd-dot sd-done">✓</div><div><div class="sd-title">Llegó al restaurante</div><div class="sd-sub">Confirmado en sitio</div></div><div class="sd-time">08:18 AM</div></div>
+            <div class="sd-row"><div class="sd-dot sd-done">✓</div><div><div class="sd-title">Fotos iniciales (3)</div><div class="sd-sub">Estado antes del servicio</div></div><div class="sd-time">08:21 AM</div></div>
+            <div class="sd-row"><div class="sd-dot sd-active">▶</div><div><div class="sd-title" style="color:var(--blue);">Servicio en proceso</div><div class="sd-sub" style="color:var(--blue);opacity:.7;">En curso ahora</div></div><div class="sd-time" style="color:var(--blue);">08:25 AM</div></div>
+            <div class="sd-row" style="opacity:.4;"><div class="sd-dot sd-pend">6</div><div><div class="sd-title">Fotos finales + datos</div><div class="sd-sub">Pendiente</div></div><div class="sd-time">—</div></div>
+            <div class="sd-row" style="opacity:.4;"><div class="sd-dot sd-pend">7</div><div><div class="sd-title">Marcar completado</div><div class="sd-sub">Pendiente</div></div><div class="sd-time">—</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- fotos -->
+      <div style="margin-bottom:14px;">
+        <div class="slbl">Fotografías</div>
+        <div class="pgrid">
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--g5);margin-bottom:6px;text-align:center;">ANTES</div>
+            <div class="pfill"><span style="font-size:20px;">📷</span><span style="font-size:10px;color:rgba(255,255,255,.7);">3 fotos ✓</span></div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--g5);margin-bottom:6px;text-align:center;">DESPUÉS</div>
+            <div class="pbox"><span style="font-size:22px;color:var(--g3);">+</span><span style="font-size:11px;font-weight:600;color:var(--g5);">Agregar fotos</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- cantidad -->
+      <div style="margin-bottom:14px;">
+        <div class="slbl">Cantidad removida</div>
+        <div class="card"><div class="qty-r"><input class="qty-i" value="47" type="number"><span class="qty-u">galones de grasa</span></div></div>
+      </div>
+
+      <!-- observaciones -->
+      <div style="margin-bottom:14px;">
+        <div class="slbl">Observaciones</div>
+        <textarea class="textarea-f">Trampa en buen estado. Nivel de acumulación normal para ciclo mensual.</textarea>
+      </div>
+
+      <button class="btn-t">✅ &nbsp;Marcar como Completado</button>
+      <div style="height:14px;"></div>
+    </div>
+    <div class="bnav">
+      <div class="ni"><div class="nii">📋</div><div class="nil">Órdenes</div></div>
+      <div class="ni"><div class="nii">📷</div><div class="nil">Fotos</div></div>
+      <div class="ni active"><div class="nii">📝</div><div class="nil">Detalle</div></div>
+      <div class="ni"><div class="nii">👤</div><div class="nil">Perfil</div></div>
+    </div>
+  </div>
+
+  <!-- ══ 5: CLIENT DASHBOARD ═══════════════════════════ -->
+  <div id="s5" class="pg">
+    <div class="ah">
+      <div class="ah-row">
+        <div><div style="font-size:12px;color:rgba(255,255,255,.5);">Bienvenido</div><div style="font-size:18px;font-weight:700;color:#fff;">La Palapa Mexican Grill</div></div>
+        <div class="ib">🔔</div>
+      </div>
+    </div>
+    <div class="scroll" style="background:var(--g1);padding:14px;">
+      <div class="slbl">Próximo servicio</div>
+      <div class="nsc">
+        <div class="nsc-lbl">Programado</div>
+        <div class="nsc-date">Lun, 9 Mar 2026</div>
+        <div class="nsc-rest">Limpieza y bombeo de trampa de grasa</div>
+        <div class="nsc-b">🕐 08:00 AM · Confirmado</div>
+      </div>
+
+      <!-- LIVE TRACKER for client -->
+      <div class="slbl">Seguimiento en vivo</div>
+      <div class="live-track">
+        <div class="lt-head">
+          <div class="lt-title">Servicio — 25 Feb 2026</div>
+          <div class="lt-live"><div class="lt-dot"></div>En vivo</div>
+        </div>
+        <!-- client-side tracker (read-only) -->
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:28px;height:28px;border-radius:50%;background:var(--grn-l);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">✓</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:600;color:var(--navy);">Técnico en camino</div><div style="font-size:11px;color:var(--g5);">08:18 AM · Confirmado</div></div>
+          </div>
+          <div style="width:2px;height:10px;background:var(--blue);margin-left:13px;"></div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:28px;height:28px;border-radius:50%;background:var(--grn-l);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">✓</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:600;color:var(--navy);">Llegó al restaurante</div><div style="font-size:11px;color:var(--g5);">08:18 AM</div></div>
+          </div>
+          <div style="width:2px;height:10px;background:var(--blue);margin-left:13px;"></div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:28px;height:28px;border-radius:50%;background:var(--ice);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;border:2px solid var(--blue);">▶</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:600;color:var(--blue);">Servicio en proceso</div><div style="font-size:11px;color:var(--blue);opacity:.7;">Ahora mismo</div></div>
+          </div>
+          <div style="width:2px;height:10px;background:var(--g2);margin-left:13px;"></div>
+          <div style="display:flex;align-items:center;gap:10px;opacity:.4;">
+            <div style="width:28px;height:28px;border-radius:50%;background:var(--g1);border:2px solid var(--g2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;color:var(--g3);">4</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:600;color:var(--g5);">Servicio completado</div><div style="font-size:11px;color:var(--g5);">Pendiente</div></div>
+          </div>
+        </div>
+        <div style="margin-top:12px;padding:10px;background:var(--g1);border-radius:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-size:12px;color:var(--g5);">Operador:</div>
+            <div style="font-size:13px;font-weight:600;color:var(--navy);">Miguel Hernández</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+            <div style="font-size:12px;color:var(--g5);">Progreso:</div>
+            <div style="display:flex;align-items:center;gap:8px;"><div style="width:80px;height:5px;background:var(--g2);border-radius:3px;overflow:hidden;"><div style="width:70%;height:100%;background:var(--mid);border-radius:3px;"></div></div><span style="font-size:12px;font-weight:700;color:var(--mid);">70%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slbl" style="margin-top:4px;">Historial</div>
+      <div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <div style="width:40px;height:40px;background:var(--teal-l);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;">✅</div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:600;color:var(--navy);">Limpieza mensual</div><div style="font-size:11px;color:var(--g5);">10 Feb 2026 · 52 gal</div></div>
+        <span class="badge b-done">Cerrado</span>
+      </div>
+      <div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+        <div style="width:40px;height:40px;background:var(--teal-l);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;">✅</div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:600;color:var(--navy);">Limpieza mensual</div><div style="font-size:11px;color:var(--g5);">13 Ene 2026 · 48 gal</div></div>
+        <span class="badge b-done">Cerrado</span>
+      </div>
+      <div style="height:12px;"></div>
+    </div>
+    <div class="bnav">
+      <div class="ni active"><div class="nii">🏠</div><div class="nil">Inicio</div></div>
+      <div class="ni" onclick="show('s7',document.querySelectorAll('.tab')[6])"><div class="nii">📁</div><div class="nil">Docs</div></div>
+      <div class="ni" onclick="show('s6',document.querySelectorAll('.tab')[5])"><div class="nii">🧾</div><div class="nil">Facturas</div></div>
+      <div class="ni"><div class="nii">👤</div><div class="nil">Perfil</div></div>
+    </div>
+  </div>
+
+  <!-- ══ 6: BILLING ════════════════════════════════════ -->
+  <div id="s6" class="pg">
+    <div class="ah"><div class="ah-row"><h2>Facturación</h2><div class="ib" style="font-size:14px;color:white;">＋</div></div><div class="sub">La Palapa Mexican Grill</div></div>
+    <div class="scroll" style="background:var(--g1);padding:14px;">
+      <div class="bsum">
+        <div class="bsc"><div class="bsc-n" style="color:var(--red);">$840</div><div class="bsc-l">Vencido</div></div>
+        <div class="bsc"><div class="bsc-n" style="color:var(--amber);">$420</div><div class="bsc-l">Pendiente</div></div>
+        <div class="bsc"><div class="bsc-n" style="color:var(--green);">$2,100</div><div class="bsc-l">Pagado</div></div>
+      </div>
+      <div class="slbl">Historial de facturas</div>
+      <div class="inv"><div class="inv-top"><div><div class="inv-num">INV-2025-1142</div><div class="inv-rest">Dic 14, 2025</div></div><div><div class="inv-amt">$420.00</div><div class="inv-date">Vencida: Ene 14</div></div></div><div class="inv-foot"><span class="badge b-over">Vencida</span><div class="dl-btn" style="background:var(--red-l);color:var(--red);">⬇ PDF</div></div></div>
+      <div class="inv"><div class="inv-top"><div><div class="inv-num">INV-2026-0028</div><div class="inv-rest">Ene 13, 2026</div></div><div><div class="inv-amt">$420.00</div><div class="inv-date">Vence: Mar 13</div></div></div><div class="inv-foot"><span class="badge b-pend">Pendiente</span><div class="dl-btn">⬇ PDF</div></div></div>
+      <div class="inv"><div class="inv-top"><div><div class="inv-num">INV-2026-0061</div><div class="inv-rest">Feb 10, 2026</div></div><div><div class="inv-amt">$420.00</div><div class="inv-date">Pagada: Feb 22</div></div></div><div class="inv-foot"><span class="badge b-paid">Pagada</span><div class="dl-btn">⬇ PDF</div></div></div>
+      <div style="height:8px;"></div>
+    </div>
+    <div class="bnav">
+      <div class="ni" onclick="show('s5',document.querySelectorAll('.tab')[4])"><div class="nii">🏠</div><div class="nil">Inicio</div></div>
+      <div class="ni" onclick="show('s7',document.querySelectorAll('.tab')[6])"><div class="nii">📁</div><div class="nil">Docs</div></div>
+      <div class="ni active"><div class="nii">🧾</div><div class="nil">Facturas</div></div>
+      <div class="ni"><div class="nii">👤</div><div class="nil">Perfil</div></div>
+    </div>
+  </div>
+
+  <!-- ══ 7: DOCUMENTS ══════════════════════════════════ -->
+  <div id="s7" class="pg">
+    <div class="ah"><div class="ah-row"><h2>Documentos</h2><div class="ib" style="font-size:14px;">🔍</div></div><div class="sub">La Palapa Mexican Grill</div></div>
+    <div class="scroll" style="background:var(--g1);padding:14px;">
+      <div style="display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px;">
+        <div style="background:var(--navy);color:#fff;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;">Todos</div>
+        <div style="background:#fff;border:1.5px solid var(--g2);border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--g5);white-space:nowrap;cursor:pointer;">Manifiestos</div>
+        <div style="background:#fff;border:1.5px solid var(--g2);border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--g5);white-space:nowrap;cursor:pointer;">Reportes</div>
+        <div style="background:#fff;border:1.5px solid var(--g2);border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600;color:var(--g5);white-space:nowrap;cursor:pointer;">Fotos</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="background:#fff;border-radius:14px;padding:14px;border:1px solid var(--g2);display:flex;align-items:center;gap:12px;"><div style="width:42px;height:42px;background:var(--ice);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">📄</div><div style="flex:1;"><div style="font-size:13.5px;font-weight:600;color:var(--navy);">Manifiesto — Feb 2026</div><div style="font-size:11px;color:var(--g5);margin-top:2px;">10 Feb 2026 · 1.2 MB</div></div><div class="dl-btn">⬇</div></div>
+        <div style="background:#fff;border-radius:14px;padding:14px;border:1px solid var(--g2);display:flex;align-items:center;gap:12px;"><div style="width:42px;height:42px;background:var(--teal-l);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">📋</div><div style="flex:1;"><div style="font-size:13.5px;font-weight:600;color:var(--navy);">Reporte — Feb 2026</div><div style="font-size:11px;color:var(--g5);margin-top:2px;">10 Feb 2026 · 3.8 MB</div></div><div class="dl-btn">⬇</div></div>
+        <div style="background:#fff;border-radius:14px;padding:14px;border:1px solid var(--g2);display:flex;align-items:center;gap:12px;"><div style="width:42px;height:42px;background:var(--amb-l);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">🖼️</div><div style="flex:1;"><div style="font-size:13.5px;font-weight:600;color:var(--navy);">Fotos — Feb 2026 (6)</div><div style="font-size:11px;color:var(--g5);margin-top:2px;">10 Feb 2026 · 8.4 MB</div></div><div class="dl-btn">⬇</div></div>
+        <div style="background:#fff;border-radius:14px;padding:14px;border:1px solid var(--g2);display:flex;align-items:center;gap:12px;"><div style="width:42px;height:42px;background:var(--ice);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">📄</div><div style="flex:1;"><div style="font-size:13.5px;font-weight:600;color:var(--navy);">Manifiesto — Ene 2026</div><div style="font-size:11px;color:var(--g5);margin-top:2px;">13 Ene 2026 · 1.1 MB</div></div><div class="dl-btn">⬇</div></div>
+        <div style="background:#fff;border-radius:14px;padding:14px;border:1px solid var(--g2);display:flex;align-items:center;gap:12px;"><div style="width:42px;height:42px;background:var(--teal-l);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">📋</div><div style="flex:1;"><div style="font-size:13.5px;font-weight:600;color:var(--navy);">Reporte — Ene 2026</div><div style="font-size:11px;color:var(--g5);margin-top:2px;">13 Ene 2026 · 3.2 MB</div></div><div class="dl-btn">⬇</div></div>
+      </div>
+      <div style="height:8px;"></div>
+    </div>
+    <div class="bnav">
+      <div class="ni" onclick="show('s5',document.querySelectorAll('.tab')[4])"><div class="nii">🏠</div><div class="nil">Inicio</div></div>
+      <div class="ni active"><div class="nii">📁</div><div class="nil">Docs</div></div>
+      <div class="ni" onclick="show('s6',document.querySelectorAll('.tab')[5])"><div class="nii">🧾</div><div class="nil">Facturas</div></div>
+      <div class="ni"><div class="nii">👤</div><div class="nil">Perfil</div></div>
+    </div>
+  </div>
+
+</div>
+</div>
+</div>
+
+<div class="pf"><strong>LA Grease Solutions Inc.</strong> &nbsp;·&nbsp; App Móvil v2.0 &nbsp;·&nbsp; Febrero 2026</div>
+
+<script>
+function show(id,t){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  if(t)t.classList.add('active');
+}
+function selRole(c){
+  document.querySelectorAll('.rc').forEach(r=>{r.classList.remove('sel');r.querySelector('.rck').textContent='';});
+  c.classList.add('sel');c.querySelector('.rck').textContent='✓';
+}
+</script>
+</body>
+</html>

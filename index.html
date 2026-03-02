@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LA Grease | Centro de Vistas</title>
+<style>
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #eef3f9;
+  --panel: #ffffff;
+  --panel-alt: #0e264a;
+  --border: #d6e1f0;
+  --text: #10233f;
+  --muted: #5f7391;
+  --brand: #1256c0;
+  --brand-strong: #0d3f8f;
+  --accent: #0d7a6c;
+  --shadow: 0 18px 50px rgba(16, 35, 63, 0.12);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at top left, rgba(18, 86, 192, 0.14), transparent 35%),
+    radial-gradient(circle at bottom right, rgba(13, 122, 108, 0.12), transparent 30%),
+    var(--bg);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  padding: 32px 24px;
+  background: linear-gradient(180deg, #0b2545 0%, #102e57 100%);
+  color: #fff;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.intro {
+  margin: 12px 0 28px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.nav-list {
+  display: grid;
+  gap: 12px;
+}
+
+.nav-card {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.nav-card:hover,
+.nav-card.active {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(96, 168, 255, 0.6);
+}
+
+.nav-title {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.nav-copy {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.nav-meta {
+  display: block;
+  margin-top: 10px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.main {
+  padding: 28px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.topbar h2 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.topbar p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.open-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--brand);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.open-link:hover {
+  background: var(--brand-strong);
+}
+
+.viewer-shell {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.viewer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.viewer-head strong {
+  display: block;
+  font-size: 16px;
+}
+
+.viewer-head span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #e9f6f3;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.viewer {
+  width: 100%;
+  height: calc(100vh - 165px);
+  border: 0;
+  background: #fff;
+}
+
+@media (max-width: 1024px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .main {
+    padding: 20px;
+  }
+
+  .viewer {
+    height: 70vh;
+  }
+
+}
+
+@media (max-width: 640px) {
+  .topbar,
+  .viewer-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  .topbar h2 {
+    font-size: 22px;
+  }
+
+  .viewer {
+    height: 60vh;
+  }
+
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <p class="eyebrow">Proyecto Unificado</p>
+    <h1>LA Grease</h1>
+    <p class="intro">
+      Este índice centraliza las vistas del proyecto en una estructura más limpia.
+      Selecciona una pantalla para verla aquí mismo o abrirla por separado.
+    </p>
+
+    <div class="nav-list">
+      <button class="nav-card active" data-src="pages/mobile-app-progress.html" data-title="App móvil con progreso" data-desc="Versión más completa para operadores y clientes con flujo visible.">
+        <span class="nav-title">App móvil con progreso</span>
+        <span class="nav-copy">Vista principal consolidada para seguimiento operativo y experiencia cliente.</span>
+        <span class="nav-meta">pages/mobile-app-progress.html</span>
+      </button>
+
+      <button class="nav-card" data-src="pages/mobile-app-mockup.html" data-title="App móvil mockup" data-desc="Mockup general del producto con pantallas base y navegación demo.">
+        <span class="nav-title">App móvil mockup</span>
+        <span class="nav-copy">Propuesta visual de la app en formato exploratorio y presentación.</span>
+        <span class="nav-meta">pages/mobile-app-mockup.html</span>
+      </button>
+
+      <button class="nav-card" data-src="pages/admin-dashboard.html" data-title="Panel administrativo" data-desc="Dashboard de oficina para agenda, órdenes, facturas, clientes y documentos.">
+        <span class="nav-title">Panel administrativo</span>
+        <span class="nav-copy">Vista de backoffice para operación interna y control administrativo.</span>
+        <span class="nav-meta">pages/admin-dashboard.html</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="page-title">App móvil con progreso</h2>
+        <p id="page-description">Versión más completa para operadores y clientes con flujo visible.</p>
+      </div>
+      <a class="open-link" id="open-link" href="pages/mobile-app-progress.html" target="_blank" rel="noopener noreferrer">Abrir en pestaña</a>
+    </div>
+
+    <section class="viewer-shell">
+      <div class="viewer-head">
+        <div>
+          <strong>Vista embebida</strong>
+          <span id="viewer-path">pages/mobile-app-progress.html</span>
+        </div>
+        <div class="status">Activo</div>
+      </div>
+      <iframe class="viewer" id="viewer" src="pages/mobile-app-progress.html" title="Vista del proyecto"></iframe>
+    </section>
+  </main>
+</div>
+
+<script>
+const cards = document.querySelectorAll(".nav-card");
+const viewer = document.getElementById("viewer");
+const pageTitle = document.getElementById("page-title");
+const pageDescription = document.getElementById("page-description");
+const viewerPath = document.getElementById("viewer-path");
+const openLink = document.getElementById("open-link");
+
+cards.forEach((card) => {
+  card.addEventListener("click", () => {
+    cards.forEach((item) => item.classList.remove("active"));
+    card.classList.add("active");
+
+    const src = card.dataset.src;
+    viewer.src = src;
+    pageTitle.textContent = card.dataset.title;
+    pageDescription.textContent = card.dataset.desc;
+    viewerPath.textContent = src;
+    openLink.href = src;
+  });
+});
+</script>
+</body>
+</html>
